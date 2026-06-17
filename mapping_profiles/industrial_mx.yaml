@@ -1,0 +1,24 @@
+# Perfil: proveedor industrial mexicano (refacciones, insumos, herramienta).
+name: "Industrias"
+giro: "Suministro industrial y refacciones"
+
+categories:
+  - Refacciones
+  - Herramienta
+  - Insumos
+  - Seguridad
+  - Eléctrico
+  - Servicios
+
+default_tax: IVA16
+exempt_categories: []
+
+product_templates:
+  Refacciones: ["Balero 6203", "Banda Industrial", "Sello Mecánico", "Filtro Hidráulico", "Rodamiento Cónico"]
+  Herramienta: ["Esmeriladora 4.5", "Soldadora Inverter", "Compresor 50L", "Juego de Dados"]
+  Insumos: ["Grasa Multiusos", "Aceite Hidráulico", "Soldadura 6013", "Lija Industrial"]
+  Seguridad: ["Casco de Seguridad", "Guantes de Carnaza", "Lentes de Protección", "Botas con Casquillo"]
+  Eléctrico: ["Cable Calibre 12", "Contactor 40A", "Breaker 2x30", "Relevador Térmico"]
+  Servicios: ["Maquilado CNC", "Rectificado", "Mantenimiento Preventivo"]
+
+presentations: ["Pieza", "Metro", "Rollo", "Cubeta 19L", "Par", "Juego", "Caja"]

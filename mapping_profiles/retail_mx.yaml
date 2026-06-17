@@ -1,0 +1,26 @@
+# Perfil: comercio minorista mexicano (electrónica, hogar, papelería).
+name: "Comercializadora"
+giro: "Venta al menudeo de electrónica y hogar"
+
+categories:
+  - Electrónica
+  - Hogar
+  - Papelería
+  - Juguetería
+  - Ferretería
+  - Ropa
+  - Servicios
+
+default_tax: IVA16
+exempt_categories: []
+
+product_templates:
+  Electrónica: ["Televisor LED", "Audífonos Bluetooth", "Cargador USB-C", "Bocina Portátil", "Mouse Inalámbrico"]
+  Hogar: ["Juego de Sábanas", "Olla de Presión", "Set de Cuchillos", "Lámpara de Escritorio"]
+  Papelería: ["Cuaderno Profesional", "Bolígrafo Tinta Gel", "Resma de Papel", "Marcador Permanente"]
+  Juguetería: ["Rompecabezas", "Set de Bloques", "Muñeca Articulada", "Carro a Control"]
+  Ferretería: ["Taladro Inalámbrico", "Juego de Llaves", "Cinta Métrica", "Caja de Tornillos"]
+  Ropa: ["Playera Algodón", "Pantalón Mezclilla", "Sudadera", "Calcetines Pack"]
+  Servicios: ["Garantía Extendida", "Instalación a Domicilio", "Envío Express"]
+
+presentations: ["Unidad", "Pack 3", "Pack 6", "Caja", "32 pulgadas", "50 pulgadas", "Chico", "Mediano", "Grande"]

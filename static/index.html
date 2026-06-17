@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ERP Migration Workspace</title>
+<style>
+/* ── Reset & tokens ─────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:        #080b12;
+  --bg-card:   #0d1117;
+  --bg-hover:  #111827;
+  --border:    #1e2d3d;
+  --border-hi: #2d4263;
+  --text:      #e2e8f0;
+  --text-muted:#64748b;
+  --text-dim:  #334155;
+  --accent:    #3b82f6;
+  --green:     #22c55e;
+  --amber:     #f59e0b;
+  --red:       #ef4444;
+  --mono:      'JetBrains Mono','Fira Code','Cascadia Code',monospace;
+  --sans:      'Inter',system-ui,-apple-system,sans-serif;
+  --radius:    8px;
+  --dur:       200ms;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+/* ── Top bar ────────────────────────────────────────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 32px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(8,11,18,.96);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(8px);
+}
+.logo {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: .04em;
+}
+.logo span { color: var(--accent); }
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.status-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  transition: background var(--dur);
+}
+.status-dot.running { background: var(--amber); animation: pulse 1s infinite; }
+.status-dot.done    { background: var(--green); }
+.status-dot.error   { background: var(--red); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+.status-label { font-size: 12px; color: var(--text-muted); }
+
+/* ── Layout ─────────────────────────────────────────────── */
+.layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  height: 100%;
+  min-height: calc(100vh - 52px);
+}
+
+/* ── Sidebar ─────────────────────────────────────────────── */
+.sidebar {
+  border-right: 1px solid var(--border);
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  overflow-y: auto;
+}
+
+.face-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.face-btn {
+  padding: 10px 8px;
+  background: var(--bg-card);
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--dur);
+  letter-spacing: .02em;
+}
+.face-btn:hover { color: var(--text); background: var(--bg-hover); }
+.face-btn.active { background: var(--accent); color: #fff; }
+
+.section-title {
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+  font-weight: 500;
+}
+select, input[type="number"] {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  padding: 8px 10px;
+  outline: none;
+  transition: border-color var(--dur);
+  appearance: none;
+}
+select:focus, input[type="number"]:focus { border-color: var(--accent); }
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.range-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.range-val {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--amber);
+  min-width: 36px;
+  text-align: right;
+}
+
+.run-btn {
+  width: 100%;
+  padding: 12px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  letter-spacing: .03em;
+  transition: all var(--dur);
+  margin-top: 8px;
+}
+.run-btn:hover { background: #2563eb; transform: translateY(-1px); }
+.run-btn:active { transform: translateY(0); }
+.run-btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+.upload-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  border: 1.5px dashed var(--border-hi);
+  border-radius: var(--radius);
+  padding: 24px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all var(--dur);
+  background: var(--bg-card);
+}
+.upload-zone:hover { border-color: var(--accent); background: #0d1526; }
+.upload-zone input { display: none; }
+.upload-zone p { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+.upload-zone strong { font-size: 13px; color: var(--text); }
+
+/* ── Main content ────────────────────────────────────────── */
+.main {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Pipeline steps ──────────────────────────────────────── */
+.pipeline {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 20px 32px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-card);
+  overflow-x: auto;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+  white-space: nowrap;
+  transition: all var(--dur);
+  position: relative;
+}
+.step::after {
+  content: '→';
+  position: absolute;
+  right: -14px;
+  color: var(--text-dim);
+  font-size: 10px;
+}
+.step:last-child::after { display: none; }
+.step-num {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.step.active  { color: var(--amber); }
+.step.active .step-num { background: var(--amber); color: #000; }
+.step.done    { color: var(--green); }
+.step.done .step-num { background: var(--green); color: #000; }
+
+/* ── Progress bar ─────────────────────────────────────────── */
+.progress-track {
+  height: 2px;
+  background: var(--border);
+  position: relative;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: var(--accent);
+  width: 0%;
+  transition: width .4s ease;
+}
+
+/* ── Content area ─────────────────────────────────────────── */
+.content { padding: 28px 32px; flex: 1; }
+
+/* ── Metric cards ─────────────────────────────────────────── */
+.cards-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 16px;
+  transition: border-color var(--dur);
+}
+.card:hover { border-color: var(--border-hi); }
+.card-num {
+  font-family: var(--mono);
+  font-size: 34px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.card-num.green  { color: var(--green); }
+.card-num.amber  { color: var(--amber); }
+.card-num.red    { color: var(--red);   }
+.card-num.blue   { color: var(--accent);}
+.card-num.muted  { color: var(--text);  }
+.card-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+/* ── Score gauge ──────────────────────────────────────────── */
+.score-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+.score-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+}
+.score-label { font-size: 10px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-dim); margin-bottom:10px; }
+.score-big {
+  font-family: var(--mono);
+  font-size: 56px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.risk-tag {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 10px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .1em;
+}
+
+/* ── Log / events ─────────────────────────────────────────── */
+.log-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  max-height: 220px;
+  overflow-y: auto;
+  margin-bottom: 28px;
+}
+.log-line { padding: 2px 0; border-bottom: 1px solid #0d1117; }
+.log-line:last-child { border-bottom: none; }
+.log-step { color: var(--accent); }
+.log-pct  { color: var(--text-dim); margin-left: 8px; }
+
+/* ── Issues breakdown ─────────────────────────────────────── */
+.breakdown {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 28px;
+}
+.breakdown-header {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.breakdown-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border);
+  transition: background var(--dur);
+}
+.breakdown-row:last-child { border-bottom: none; }
+.breakdown-row:hover { background: var(--bg-hover); }
+.br-code { font-family: var(--mono); font-size: 12px; color: var(--text-muted); }
+.br-bar {
+  width: 120px;
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.br-bar-fill { height: 100%; border-radius: 2px; }
+.br-n { font-family: var(--mono); font-size: 12px; font-weight: 700; text-align: right; min-width: 48px; }
+
+/* ── Downloads ─────────────────────────────────────────────── */
+.dl-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.dl-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: all var(--dur);
+  cursor: pointer;
+}
+.dl-btn:hover { border-color: var(--accent); color: var(--accent); }
+.dl-icon { font-size: 14px; }
+
+/* ── Empty state ──────────────────────────────────────────── */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  padding: 80px 32px;
+  text-align: center;
+  gap: 12px;
+}
+.empty-icon { font-size: 48px; color: var(--border-hi); }
+.empty h2 { font-size: 18px; color: var(--text); font-weight: 700; }
+.empty p { color: var(--text-muted); max-width: 380px; }
+
+/* ── Migration table ──────────────────────────────────────── */
+.mig-table { width:100%; border-collapse:collapse; font-size:12px; margin-bottom:28px; }
+.mig-table th { text-align:left; padding:8px 12px; color:var(--text-dim); font-size:10px;
+                letter-spacing:.08em; text-transform:uppercase; border-bottom:1px solid var(--border); }
+.mig-table td { padding:8px 12px; border-bottom:1px solid #0d1526; font-family:var(--mono); }
+.mig-table tr:hover td { background:var(--bg-hover); }
+
+/* ── Recall table ─────────────────────────────────────────── */
+.recall-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.recall-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+.recall-code { font-family:var(--mono); font-size:11px; color:var(--text-muted); margin-bottom:6px; }
+.recall-pct  { font-family:var(--mono); font-size:24px; font-weight:800; }
+.recall-sub  { font-size:10px; color:var(--text-dim); margin-top:2px; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+}
+
+/* ── Text input (Archivo Real) ───────────────────────────────── */
+input[type="text"] {
+  width: 100%;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  padding: 8px 10px;
+  outline: none;
+  transition: border-color var(--dur);
+}
+input[type="text"]:focus { border-color: var(--accent); }
+input[type="text"]::placeholder { color: var(--text-dim); }
+
+/* ── Upload zone improvements ────────────────────────────────── */
+.upload-zone { position: relative; }
+.upload-icon { font-size: 32px; margin-bottom: 8px; color: var(--border-hi); display: block; }
+.upload-hint {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.upload-tag {
+  font-size: 10px;
+  font-family: var(--mono);
+  background: var(--border);
+  color: var(--text-dim);
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.product-guide {
+  background: rgba(59,130,246,.06);
+  border: 1px solid rgba(59,130,246,.12);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-top: 14px;
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+.product-guide strong { color: var(--text); font-weight: 600; }
+
+/* ── Landing overlay ─────────────────────────────────────────── */
+.landing-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: var(--bg);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.landing-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 48px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background: rgba(8,11,18,.96);
+  backdrop-filter: blur(8px);
+  z-index: 10;
+}
+.landing-logo { font-family: var(--mono); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+.landing-logo span { color: var(--accent); }
+.landing-nav-cta {
+  padding: 8px 18px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--dur);
+}
+.landing-nav-cta:hover { border-color: var(--accent); color: var(--accent); }
+.landing-body {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 72px 32px 96px;
+  width: 100%;
+}
+.landing-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: rgba(59,130,246,.1);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  padding: 5px 12px;
+  border-radius: 20px;
+  border: 1px solid rgba(59,130,246,.2);
+  margin-bottom: 28px;
+}
+.landing-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+.landing-h1 {
+  font-size: clamp(30px, 5vw, 52px);
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -.025em;
+  margin-bottom: 22px;
+  color: var(--text);
+}
+.landing-h1 em { font-style: normal; color: var(--accent); }
+.landing-sub {
+  font-size: 16px;
+  color: var(--text-muted);
+  max-width: 560px;
+  line-height: 1.75;
+  margin-bottom: 40px;
+}
+.landing-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 15px 30px;
+  border-radius: var(--radius);
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--dur);
+  letter-spacing: .02em;
+}
+.landing-cta:hover { background: #2563eb; transform: translateY(-2px); box-shadow: 0 10px 28px rgba(59,130,246,.35); }
+.landing-micro { font-size: 11px; color: var(--text-dim); margin-top: 12px; }
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 64px 0 56px;
+}
+.feature-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px 22px;
+  transition: border-color var(--dur);
+}
+.feature-card:hover { border-color: var(--border-hi); }
+.feature-icon { font-size: 26px; margin-bottom: 14px; display: block; }
+.feature-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 7px; }
+.feature-desc { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+.how-title {
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  font-weight: 800;
+  margin-bottom: 28px;
+}
+.how-steps {
+  display: grid;
+  grid-template-columns: repeat(3,1fr);
+  gap: 0;
+  position: relative;
+  margin-bottom: 56px;
+}
+.how-steps::before {
+  content: '';
+  position: absolute;
+  top: 20px;
+  left: calc(50%/3);
+  right: calc(50%/3);
+  height: 1px;
+  background: var(--border);
+}
+.how-step { text-align: center; padding: 0 16px; }
+.how-num {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hi);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--accent);
+  position: relative;
+  z-index: 1;
+}
+.how-label { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 5px; }
+.how-desc { font-size: 12px; color: var(--text-muted); line-height: 1.6; }
+.landing-note {
+  background: rgba(59,130,246,.05);
+  border: 1px solid rgba(59,130,246,.14);
+  border-radius: var(--radius);
+  padding: 18px 22px;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+.landing-note strong { color: var(--text); }
+.landing-cta-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 48px;
+  padding-top: 48px;
+  border-top: 1px solid var(--border);
+}
+
+/* ── Pipeline map ─────────────────────────────────────────── */
+.pmap-section-title {
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  font-weight: 800;
+  margin-top: 56px;
+  margin-bottom: 28px;
+  padding-top: 56px;
+  border-top: 1px solid var(--border);
+}
+.pipeline-map {
+  position: relative;
+  margin: 48px 0 56px;
+}
+.pipeline-map::before {
+  content: '';
+  position: absolute;
+  left: 19px;
+  top: 20px;
+  bottom: 40px;
+  width: 1px;
+  background: linear-gradient(to bottom,
+    var(--border) 0%,
+    var(--border-hi) 40%,
+    var(--border-hi) 60%,
+    var(--border) 100%);
+}
+.pmap-step {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+.pmap-num {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--border-hi);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--accent);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  transition: border-color var(--dur);
+}
+.pmap-num.sys  { color: var(--green); border-color: rgba(34,197,94,.35); }
+.pmap-content {
+  flex: 1;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin-bottom: 10px;
+  border-left: 2px solid var(--border-hi);
+  transition: border-color var(--dur);
+}
+.pmap-content:hover { border-color: var(--border-hi); }
+.pmap-content:hover .pmap-num { border-color: var(--accent); }
+.pmap-content.you  { border-left-color: var(--accent); }
+.pmap-content.sys  { border-left-color: var(--green); }
+.pmap-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.pmap-title { font-size: 14px; font-weight: 700; color: var(--text); }
+.pmap-actor {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  padding: 3px 9px;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+.pmap-actor.you { background: rgba(59,130,246,.12); color: var(--accent); }
+.pmap-actor.sys { background: rgba(34,197,94,.1);   color: var(--green); }
+.pmap-desc { font-size: 13px; color: var(--text-muted); line-height: 1.65; }
+.pmap-desc strong { color: var(--text); }
+.pmap-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 10px;
+}
+.pmap-tag {
+  font-size: 10px;
+  font-family: var(--mono);
+  background: var(--border);
+  color: var(--text-muted);
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+/* ── Topbar help button ───────────────────────────────────── */
+.topbar-help {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--dur);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  line-height: 1;
+}
+.topbar-help:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- ── Landing overlay ──────────────────────────────────────── -->
+<div class="landing-wrap" id="landing-wrap">
+  <nav class="landing-nav">
+    <div class="landing-logo"><span>ERP</span> Migration Workspace</div>
+    <button class="landing-nav-cta" onclick="enterPanel()">Abrir el Workspace →</button>
+  </nav>
+  <div class="landing-body">
+
+    <div class="landing-tag">
+      <span class="landing-dot"></span>
+      CONTPAQi → Odoo · Diagnóstico automático
+    </div>
+
+    <h1 class="landing-h1">
+      Migrá tu ERP<br><em>sin sorpresas</em> el día del pase.
+    </h1>
+
+    <p class="landing-sub">
+      Subí tu exportación de clientes o productos de CONTPAQi y recibí en segundos
+      un diagnóstico completo: errores detectados, correcciones automáticas y un
+      score de preparación para migrar a Odoo.
+    </p>
+
+    <button class="landing-cta" onclick="enterPanel()">
+      Probar ahora — es gratis
+      <span style="font-size:18px;line-height:1">→</span>
+    </button>
+    <p class="landing-micro">Sin instalación. Sin cuenta. Solo subí tu archivo.</p>
+
+    <!-- Pipeline map -->
+    <div class="pmap-section-title">Recorrido paso a paso</div>
+    <div class="pipeline-map">
+
+      <div class="pmap-step">
+        <div class="pmap-num">1</div>
+        <div class="pmap-content you">
+          <div class="pmap-header">
+            <span class="pmap-title">Exportás el archivo desde CONTPAQi</span>
+            <span class="pmap-actor you">TÚ</span>
+          </div>
+          <p class="pmap-desc">Módulo Clientes o Productos → Exportar → Formato delimitado por pipe (|) → Guardar como .txt. Sin configuración especial.</p>
+          <div class="pmap-tags">
+            <span class="pmap-tag">Clientes.txt</span>
+            <span class="pmap-tag">Productos.txt</span>
+            <span class="pmap-tag">encoding cp1252</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pmap-step">
+        <div class="pmap-num">2</div>
+        <div class="pmap-content you">
+          <div class="pmap-header">
+            <span class="pmap-title">Lo subís al Workspace</span>
+            <span class="pmap-actor you">TÚ</span>
+          </div>
+          <p class="pmap-desc">Arrastrás el archivo al panel. Si todavía no tenés un archivo real, activá el modo <strong>Workspace</strong>: generamos una base de datos sintética con caos configurable para que veas el motor en acción.</p>
+        </div>
+      </div>
+
+      <div class="pmap-step">
+        <div class="pmap-num sys">3</div>
+        <div class="pmap-content sys">
+          <div class="pmap-header">
+            <span class="pmap-title">El motor detecta todos los problemas</span>
+            <span class="pmap-actor sys">SISTEMA</span>
+          </div>
+          <p class="pmap-desc">Cada registro pasa por 12 validaciones. Obtenés un score de preparación (0–100) y el desglose de penalizaciones por categoría.</p>
+          <div class="pmap-tags">
+            <span class="pmap-tag">duplicados</span>
+            <span class="pmap-tag">RFC inválidos</span>
+            <span class="pmap-tag">encoding roto</span>
+            <span class="pmap-tag">categorías inconsistentes</span>
+            <span class="pmap-tag">campos vacíos</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pmap-step">
+        <div class="pmap-num sys">4</div>
+        <div class="pmap-content sys">
+          <div class="pmap-header">
+            <span class="pmap-title">Auto-corrección inteligente</span>
+            <span class="pmap-actor sys">SISTEMA</span>
+          </div>
+          <p class="pmap-desc">Aplica fixes automáticos donde es seguro (normalización, encoding, claves duplicadas). Los registros que requieren decisión humana se separan en una lista priorizada.</p>
+        </div>
+      </div>
+
+      <div class="pmap-step">
+        <div class="pmap-num">5</div>
+        <div class="pmap-content you">
+          <div class="pmap-header">
+            <span class="pmap-title">Recibís el reporte listo para usar</span>
+            <span class="pmap-actor you">TÚ</span>
+          </div>
+          <p class="pmap-desc">Score antes y después del auto-fix, informe ejecutivo, CSV de correcciones con prioridades y JSON completo. Todo en segundos, sin que ningún dato salga de tu navegador.</p>
+          <div class="pmap-tags">
+            <span class="pmap-tag">📋 Ejecutivo HTML</span>
+            <span class="pmap-tag">📊 CSV correcciones</span>
+            <span class="pmap-tag">🌐 HTML detalle</span>
+            <span class="pmap-tag">📄 JSON</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Workspace note -->
+    <div class="landing-note">
+      <strong>¿No tenés un archivo todavía?</strong> Usá el modo <strong>Workspace</strong>:
+      generamos una base de datos sintética con caos configurable (duplicados, RFCs inválidos,
+      categorías inconsistentes) para ver el motor en acción sin necesidad de datos reales.
+      Ideal para demos y evaluaciones.
+    </div>
+
+    <!-- Bottom CTA -->
+    <div class="landing-cta-row">
+      <button class="landing-cta" onclick="enterPanel()">
+        Abrir el Workspace →
+      </button>
+      <span style="font-size:12px;color:var(--text-dim)">
+        Procesa archivos localmente · Sin servidor externo · Sin almacenamiento de datos
+      </span>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Top bar ──────────────────────────────────────────────── -->
+<header class="topbar">
+  <div class="logo"><span>ERP</span> Migration Workspace</div>
+  <div class="topbar-right">
+    <button class="topbar-help" onclick="showLanding()" title="¿Cómo funciona?">?</button>
+    <div class="status-dot" id="status-dot"></div>
+    <span class="status-label" id="status-label">Listo</span>
+  </div>
+</header>
+
+<div class="layout">
+
+  <!-- ── Sidebar ─────────────────────────────────────────────── -->
+  <aside class="sidebar">
+
+    <!-- Face toggle -->
+    <div>
+      <div class="section-title">Modo</div>
+      <div class="face-toggle">
+        <button class="face-btn active" id="btn-lab" onclick="setFace('lab')">
+          Workspace
+        </button>
+        <button class="face-btn" id="btn-product" onclick="setFace('product')">
+          Tu Archivo
+        </button>
+      </div>
+    </div>
+
+    <!-- LAB config -->
+    <div id="lab-config">
+      <div class="section-title">Configuración</div>
+
+      <div class="field">
+        <label>Escala</label>
+        <select id="scale">
+          <option value="quick">Quick (200 socios / 800 productos)</option>
+          <option value="full">Full (3k socios / 12k productos)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Perfil</label>
+        <select id="profile">
+          <option value="distributor_mx">Distribuidor MX</option>
+          <option value="retail_mx">Retail MX</option>
+          <option value="industrial_mx">Industrial MX</option>
+          <option value="pharmacy_mx">Farmacia MX</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Seed (reproducibilidad)</label>
+        <input type="number" id="seed" value="1337" min="0">
+      </div>
+
+      <div class="section-title" style="margin-top:8px">Niveles de caos</div>
+
+      <div class="field">
+        <label>Duplicados socios</label>
+        <div class="range-row">
+          <input type="range" id="dup-c" min="0" max="50" value="15"
+                 oninput="document.getElementById('dup-c-val').textContent=this.value+'%'">
+          <span class="range-val" id="dup-c-val">15%</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>RFC inválidos</label>
+        <div class="range-row">
+          <input type="range" id="rfc" min="0" max="30" value="8"
+                 oninput="document.getElementById('rfc-val').textContent=this.value+'%'">
+          <span class="range-val" id="rfc-val">8%</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Impuestos inconsistentes</label>
+        <div class="range-row">
+          <input type="range" id="tax" min="0" max="50" value="20"
+                 oninput="document.getElementById('tax-val').textContent=this.value+'%'">
+          <span class="range-val" id="tax-val">20%</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Categorías con drift</label>
+        <div class="range-row">
+          <input type="range" id="cat" min="0" max="50" value="15"
+                 oninput="document.getElementById('cat-val').textContent=this.value+'%'">
+          <span class="range-val" id="cat-val">15%</span>
+        </div>
+      </div>
+
+      <button class="run-btn" id="run-btn" onclick="startRun()">
+        ▶ Ejecutar pipeline
+      </button>
+    </div>
+
+    <!-- PRODUCT config -->
+    <div id="product-config" style="display:none">
+      <div class="section-title">Tu exportación CONTPAQi</div>
+
+      <label class="upload-zone" id="drop-zone">
+        <input type="file" id="file-input" accept=".txt,.csv,.zip"
+               onchange="handleFileSelect(this)">
+        <span class="upload-icon">📂</span>
+        <strong id="drop-label">Arrastrá tu archivo aquí</strong>
+        <p>o hacé click para seleccionarlo</p>
+        <div class="upload-hint">
+          <span class="upload-tag">Clientes.txt</span>
+          <span class="upload-tag">Productos.txt</span>
+          <span class="upload-tag">cp1252</span>
+        </div>
+      </label>
+
+      <div class="product-guide">
+        <strong>¿Cómo exportar desde CONTPAQi?</strong><br>
+        Módulo de Clientes o Productos → Exportar → Formato delimitado por pipe (|) → Guardar como .txt
+      </div>
+
+      <div class="field" style="margin-top:16px">
+        <label>Categorías canónicas de tu catálogo</label>
+        <input type="text" id="categories-input" placeholder="Ej: Electrónica, Ropa, Alimentos">
+        <p style="font-size:11px;color:var(--text-dim);margin-top:5px">Separadas por coma. Ayuda a detectar drift de categorías.</p>
+      </div>
+
+      <button class="run-btn" id="upload-btn" onclick="startUpload()" disabled>
+        ▶ Analizar archivo
+      </button>
+    </div>
+
+  </aside>
+
+  <!-- ── Main ─────────────────────────────────────────────────── -->
+  <main class="main">
+
+    <!-- Pipeline steps -->
+    <div class="pipeline">
+      <div class="step" id="s1"><div class="step-num">1</div> Generar</div>
+      <div class="step" id="s2"><div class="step-num">2</div> Parsear</div>
+      <div class="step" id="s3"><div class="step-num">3</div> Analizar</div>
+      <div class="step" id="s4"><div class="step-num">4</div> Corregir</div>
+      <div class="step" id="s5"><div class="step-num">5</div> Migrar</div>
+      <div class="step" id="s6"><div class="step-num">6</div> Auditar</div>
+    </div>
+
+    <!-- Progress bar -->
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+
+    <!-- Content -->
+    <div class="content" id="content">
+      <div class="empty">
+        <div class="empty-icon">⚙</div>
+        <h2>ERP Migration Workspace</h2>
+        <p>Configurá los parámetros en el panel izquierdo y ejecutá el pipeline
+           para obtener el diagnóstico completo de migración CONTPAQi → Odoo.</p>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+/* ── Base path (vacío en local, '/erp' en vraven.app/erp/) ─── */
+const BASE = window.location.pathname.startsWith('/erp') ? '/erp' : '';
+
+/* ── Landing ─────────────────────────────────────────────────── */
+function enterPanel() {
+  const lw = document.getElementById('landing-wrap');
+  lw.style.transition = 'opacity .22s ease';
+  lw.style.opacity = '0';
+  setTimeout(() => { lw.style.display = 'none'; }, 230);
+  try { localStorage.setItem('erp_seen', '1'); } catch(e) {}
+}
+
+function showLanding() {
+  const lw = document.getElementById('landing-wrap');
+  lw.style.display = 'flex';
+  lw.style.opacity = '0';
+  lw.style.transition = 'opacity .22s ease';
+  requestAnimationFrame(() => requestAnimationFrame(() => { lw.style.opacity = '1'; }));
+  lw.scrollTop = 0;
+}
+
+// Skip landing for returning visitors (always accessible via ? button)
+(function() {
+  try {
+    if (localStorage.getItem('erp_seen')) {
+      document.getElementById('landing-wrap').style.display = 'none';
+    }
+  } catch(e) {}
+})();
+
+/* ── State ─────────────────────────────────────────────────── */
+let face = 'lab';
+let currentJobId = null;
+let selectedFile = null;
+
+/* ── Face toggle ────────────────────────────────────────────── */
+function setFace(f) {
+  face = f;
+  document.getElementById('btn-lab').classList.toggle('active', f === 'lab');
+  document.getElementById('btn-product').classList.toggle('active', f === 'product');
+  document.getElementById('lab-config').style.display = f === 'lab' ? '' : 'none';
+  document.getElementById('product-config').style.display = f === 'product' ? '' : 'none';
+}
+
+/* ── File upload ─────────────────────────────────────────────── */
+function handleFileSelect(input) {
+  selectedFile = input.files[0];
+  if (selectedFile) {
+    document.getElementById('drop-label').textContent = selectedFile.name;
+    document.getElementById('upload-btn').disabled = false;
+  }
+}
+
+const dropZone = document.getElementById('drop-zone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.borderColor='var(--accent)'; });
+dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor=''; });
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.style.borderColor = '';
+  const f = e.dataTransfer.files[0];
+  if (f) {
+    selectedFile = f;
+    document.getElementById('drop-label').textContent = f.name;
+    document.getElementById('upload-btn').disabled = false;
+  }
+});
+
+/* ── Step utils ─────────────────────────────────────────────── */
+const STEP_MAP = {
+  generate: 's1', parse: 's2', analyze: 's3',
+  fix: 's4', migrate: 's5', report: 's6', done: 's6',
+};
+
+function setStep(name, state) {
+  const id = STEP_MAP[name];
+  if (!id) return;
+  const el = document.getElementById(id);
+  el.classList.remove('active', 'done');
+  if (state) el.classList.add(state);
+}
+
+function markStepsDone(upTo) {
+  const order = ['s1','s2','s3','s4','s5','s6'];
+  const cur = Object.values(STEP_MAP).indexOf(STEP_MAP[upTo]);
+  order.forEach((id, i) => {
+    const el = document.getElementById(id);
+    el.classList.remove('active','done');
+    if (i < cur) el.classList.add('done');
+    else if (i === cur) el.classList.add('active');
+  });
+}
+
+function setProgress(pct) {
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+function setStatus(state, label) {
+  const dot = document.getElementById('status-dot');
+  dot.className = 'status-dot ' + (state || '');
+  document.getElementById('status-label').textContent = label;
+}
+
+/* ── Log ──────────────────────────────────────────────────────── */
+function initLog() {
+  const c = document.getElementById('content');
+  c.innerHTML = '<div class="log-box" id="log-box"></div><div id="result-area"></div>';
+}
+function appendLog(step, msg, pct) {
+  const box = document.getElementById('log-box');
+  if (!box) return;
+  const line = document.createElement('div');
+  line.className = 'log-line';
+  line.innerHTML = `<span class="log-step">[${step}]</span> ${msg}${pct!=null?`<span class="log-pct">${pct}%</span>`:''}`;
+  box.appendChild(line);
+  box.scrollTop = box.scrollHeight;
+}
+
+/* ── Run LAB ─────────────────────────────────────────────────── */
+async function startRun() {
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true;
+  setStatus('running', 'Ejecutando…');
+  initLog();
+  ['s1','s2','s3','s4','s5','s6'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('active','done');
+  });
+  setProgress(0);
+
+  const body = {
+    scale: document.getElementById('scale').value,
+    profile: document.getElementById('profile').value,
+    seed: parseInt(document.getElementById('seed').value) || 1337,
+    chaos: {
+      duplicate_customers_pct: parseFloat(document.getElementById('dup-c').value) / 100,
+      invalid_rfc_pct: parseFloat(document.getElementById('rfc').value) / 100,
+      tax_variants_pct: parseFloat(document.getElementById('tax').value) / 100,
+      category_drift_pct: parseFloat(document.getElementById('cat').value) / 100,
+    },
+  };
+
+  const res = await fetch(BASE + '/api/run', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const { job_id } = await res.json();
+  currentJobId = job_id;
+  listenSSE(job_id, btn);
+}
+
+/* ── Upload PRODUCT ──────────────────────────────────────────── */
+async function startUpload() {
+  if (!selectedFile) return;
+  const btn = document.getElementById('upload-btn');
+  btn.disabled = true;
+  setStatus('running', 'Analizando…');
+  initLog();
+  setProgress(0);
+
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+  fd.append('profile', 'distributor_mx');
+  const cats = document.getElementById('categories-input').value;
+  if (cats) fd.append('categories', cats);
+
+  const res = await fetch(BASE + '/api/upload', { method: 'POST', body: fd });
+  const { job_id } = await res.json();
+  currentJobId = job_id;
+  listenSSE(job_id, btn);
+}
+
+/* ── SSE listener ─────────────────────────────────────────────── */
+function listenSSE(jobId, btn) {
+  const evtSource = new EventSource(BASE + `/api/run/${jobId}/stream`);
+
+  evtSource.onmessage = function(e) {
+    const ev = JSON.parse(e.data);
+
+    if (ev.keepalive) return;
+
+    if (ev.done) {
+      evtSource.close();
+      fetchResult(jobId);
+      btn.disabled = false;
+      return;
+    }
+
+    const step = ev.step || 'run';
+    const pct = ev.pct || 0;
+    setProgress(pct);
+    markStepsDone(step);
+    appendLog(step, ev.msg || '', pct);
+
+    // Live score update after analyze
+    if (ev.score_before != null) updateScoreCards(ev);
+    if (ev.score_after  != null) updateAfterCards(ev);
+    if (ev.migrated     != null) updateMigration(ev);
+  };
+
+  evtSource.onerror = function() {
+    evtSource.close();
+    setStatus('error', 'Error en el pipeline');
+    btn.disabled = false;
+  };
+}
+
+/* ── Live metric updates ─────────────────────────────────────── */
+function updateScoreCards(ev) {
+  const area = document.getElementById('result-area');
+  const risk = ev.risk_before || 'medium';
+  const rc = { low: '#22c55e', medium: '#f59e0b', high: '#ef4444' }[risk] || '#94a3b8';
+  area.innerHTML = `
+    <div class="score-row">
+      <div class="score-card">
+        <div class="score-label">Readiness Score — Antes del auto-fix</div>
+        <div class="score-big" style="color:${rc}">${ev.score_before}</div>
+        <span class="risk-tag" style="background:${rc}22;color:${rc}">RIESGO ${risk.toUpperCase()}</span>
+      </div>
+      <div class="score-card" id="score-after-card">
+        <div class="score-label">Readiness Score — Después del auto-fix</div>
+        <div class="score-big" style="color:var(--text-dim)">—</div>
+      </div>
+    </div>
+    <div class="cards-row" id="metrics-row">
+      <div class="card"><div class="card-num amber">${(ev.findings_before||0).toLocaleString()}</div><div class="card-label">Problemas detectados</div></div>
+      <div class="card"><div class="card-num blue">${ev.auto_fixable_pct||0}%</div><div class="card-label">Auto-corregible</div></div>
+      <div class="card"><div class="card-num amber">${ev.manual_review_pct||0}%</div><div class="card-label">Revisión humana</div></div>
+    </div>
+    <div id="breakdown-area"></div>
+    <div id="migration-area"></div>
+    <div id="downloads-area"></div>`;
+
+  if (ev.penalties) renderBreakdown(ev.penalties);
+}
+
+function updateAfterCards(ev) {
+  const card = document.getElementById('score-after-card');
+  if (!card) return;
+  const risk = ev.risk_after || 'low';
+  const rc = { low: '#22c55e', medium: '#f59e0b', high: '#ef4444' }[risk] || '#94a3b8';
+  card.innerHTML = `
+    <div class="score-label">Readiness Score — Después del auto-fix</div>
+    <div class="score-big" style="color:${rc}">${ev.score_after}</div>
+    <span class="risk-tag" style="background:${rc}22;color:${rc}">RIESGO ${risk.toUpperCase()}</span>`;
+
+  const row = document.getElementById('metrics-row');
+  if (row) {
+    const fixCard = document.createElement('div');
+    fixCard.className = 'card';
+    fixCard.innerHTML = `<div class="card-num green">${(ev.auto_fixed||0).toLocaleString()}</div><div class="card-label">Correcciones auto</div>`;
+    const defCard = document.createElement('div');
+    defCard.className = 'card';
+    defCard.innerHTML = `<div class="card-num amber">${(ev.deferred||0).toLocaleString()}</div><div class="card-label">Diferidos a humano</div>`;
+    row.appendChild(fixCard);
+    row.appendChild(defCard);
+  }
+}
+
+function updateMigration(ev) {
+  const area = document.getElementById('migration-area');
+  if (!area) return;
+  let rows = '';
+  for (const [model, n] of Object.entries(ev.migrated || {})) {
+    rows += `<tr><td>${model}</td><td style="color:var(--green)">${n.toLocaleString()}</td><td>migrado</td></tr>`;
+  }
+  for (const [et, n] of Object.entries(ev.skipped || {})) {
+    rows += `<tr><td>${et}</td><td style="color:var(--amber)">${n.toLocaleString()}</td><td>omitido</td></tr>`;
+  }
+  area.innerHTML = `
+    <div class="breakdown">
+      <div class="breakdown-header">Simulación Odoo — Resultados</div>
+      <table class="mig-table">
+        <thead><tr><th>Modelo</th><th>Registros</th><th>Estado</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+}
+
+function renderBreakdown(penalties) {
+  const area = document.getElementById('breakdown-area');
+  if (!area) return;
+  const max = Math.max(...Object.values(penalties), 1);
+  const colorMap = { duplicate_partner:'#ef4444', duplicate_product:'#ef4444',
+    invalid_rfc:'#ef4444', missing_category:'#ef4444',
+    tax_variant:'#f59e0b', category_variant:'#f59e0b',
+    missing_sat_key:'#f59e0b', rfc_placeholder:'#f59e0b',
+    invalid_email:'#60a5fa', invalid_phone:'#60a5fa',
+    broken_encoding:'#64748b', missing_field:'#64748b' };
+
+  const rows = Object.entries(penalties)
+    .sort((a,b) => b[1]-a[1])
+    .map(([code, pts]) => {
+      const pct = Math.round(pts / max * 100);
+      const color = colorMap[code] || '#64748b';
+      return `<div class="breakdown-row">
+        <span class="br-code">${code}</span>
+        <div class="br-bar"><div class="br-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+        <span class="br-n" style="color:${color}">${pts.toFixed(1)}pts</span>
+      </div>`;
+    }).join('');
+
+  area.innerHTML = `
+    <div class="breakdown" style="margin-bottom:28px">
+      <div class="breakdown-header">Penalizaciones por categoría (antes del auto-fix)</div>
+      ${rows}
+    </div>`;
+}
+
+/* ── Fetch final result ──────────────────────────────────────── */
+async function fetchResult(jobId) {
+  const res = await fetch(BASE + `/api/run/${jobId}/result`);
+  const data = await res.json();
+  if (data.status !== 'done') {
+    setStatus('error', data.error || 'Error');
+    return;
+  }
+  setStatus('done', 'Completo');
+  setProgress(100);
+  ['s1','s2','s3','s4','s5','s6'].forEach(id => {
+    const el = document.getElementById(id);
+    el.classList.remove('active');
+    el.classList.add('done');
+  });
+
+  // Downloads
+  const reports = data.result.reports || {};
+  const dlArea = document.getElementById('downloads-area');
+  if (dlArea && Object.keys(reports).length) {
+    const icons = { json:'📄', csv:'📊', html:'🌐', executive:'📋' };
+    const btns = Object.entries(reports).map(([type, filename]) =>
+      `<a class="dl-btn" href="${BASE}/api/reports/${encodeURIComponent(filename)}">
+        <span class="dl-icon">${icons[type]||'📁'}</span> ${type.toUpperCase()}
+      </a>`).join('');
+    dlArea.innerHTML = `
+      <div class="breakdown-header" style="margin-bottom:12px">Descargar reportes</div>
+      <div class="dl-row">${btns}</div>`;
+  }
+
+  // Recall (if available)
+  const recall = data.result.migration?.recall || {};
+  if (Object.keys(recall).length) {
+    const resultArea = document.getElementById('result-area');
+    if (resultArea) {
+      const cards = Object.entries(recall).map(([chaos, r]) =>
+        `<div class="recall-card">
+          <div class="recall-code">${chaos}</div>
+          <div class="recall-pct" style="color:${r.recall_pct>=80?'var(--green)':r.recall_pct>=50?'var(--amber)':'var(--red)'}">${r.recall_pct}%</div>
+          <div class="recall-sub">${r.migrated}/${r.total} detectados</div>
+        </div>`).join('');
+      const recallDiv = document.createElement('div');
+      recallDiv.innerHTML = `
+        <div class="breakdown-header" style="margin-bottom:12px;margin-top:28px">Recall por tipo de caos (vs. ground_truth)</div>
+        <div class="recall-grid">${cards}</div>`;
+      resultArea.appendChild(recallDiv);
+    }
+  }
+}
+</script>
+</body>
+</html>

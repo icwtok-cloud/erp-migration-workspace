@@ -1,0 +1,26 @@
+# Perfil: farmacia mexicana. Mezcla productos exentos (medicamentos) y gravados.
+name: "Farmacia"
+giro: "Venta de medicamentos y cuidado personal"
+
+categories:
+  - Medicamentos
+  - Cuidado Personal
+  - Dermatológicos
+  - Suplementos
+  - Bebés
+  - Servicios
+
+default_tax: IVA16
+# Medicamentos de patente / genéricos suelen ir exentos o 0%.
+exempt_categories:
+  - Medicamentos
+
+product_templates:
+  Medicamentos: ["Paracetamol 500mg", "Ibuprofeno 400mg", "Omeprazol 20mg", "Amoxicilina 500mg", "Loratadina 10mg"]
+  "Cuidado Personal": ["Jabón Antibacterial", "Desodorante Roll-On", "Enjuague Bucal", "Crema Corporal"]
+  Dermatológicos: ["Protector Solar FPS50", "Crema Cicatrizante", "Gel Antiacné"]
+  Suplementos: ["Multivitamínico", "Vitamina C 1g", "Omega 3", "Colágeno Hidrolizado"]
+  Bebés: ["Pañal Etapa 3", "Fórmula Infantil", "Toallitas Húmedas", "Shampoo Bebé"]
+  Servicios: ["Toma de Presión", "Aplicación de Inyección"]
+
+presentations: ["Caja 10", "Caja 20", "Frasco", "Tubo 30g", "120ml", "Pack", "Unidad"]

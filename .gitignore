@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+*.egg-info/
+
+# Runtime artifacts
+storage/generated/
+storage/logs/
+storage/reports/
+storage/uploads/
+
+# Env & secrets
+.env
+*.env
+
+# macOS
+.DS_Store
+
+# Deploy script (has server IP)
+deploy_erp_lab.sh

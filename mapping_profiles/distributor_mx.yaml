@@ -1,0 +1,44 @@
+# Perfil: distribuidora mexicana (abarrotes, bebidas, limpieza).
+# Define el "ADN" del catálogo: qué categorías existen y qué impuesto/clave SAT
+# tiende a tener cada una. El generador compone productos coherentes con esto.
+
+name: "Distribuidora"
+giro: "Distribución mayorista de abarrotes y consumo"
+
+# Categorías canónicas (la forma "correcta"). El caos de category_drift
+# después generará variantes sucias (Electronica/Electrónica/ELECTRONICA).
+categories:
+  - Abarrotes
+  - Bebidas
+  - Limpieza
+  - Lácteos
+  - Enlatados
+  - Panadería
+  - Granos
+  - Higiene
+  - Empaque
+  - Gourmet
+  - Servicios
+
+# Impuesto por defecto y excepciones exentas (canasta básica en México).
+default_tax: IVA16
+exempt_categories:
+  - Granos
+  - Panadería
+  - Lácteos
+
+# Plantillas de producto por categoría: sustantivo + presentación.
+product_templates:
+  Abarrotes: ["Aceite Comestible", "Azúcar Estándar", "Sal Refinada", "Café Soluble", "Atún en Agua", "Mayonesa", "Salsa de Tomate"]
+  Bebidas: ["Refresco Cola", "Agua Purificada", "Jugo de Naranja", "Té Helado", "Bebida Energética"]
+  Limpieza: ["Detergente en Polvo", "Cloro", "Jabón Líquido", "Limpiador Multiusos", "Suavizante"]
+  Lácteos: ["Leche Entera", "Yogur Natural", "Queso Manchego", "Crema Ácida", "Mantequilla"]
+  Enlatados: ["Frijoles Refritos", "Chiles en Vinagre", "Elote en Grano", "Sardina en Tomate"]
+  Panadería: ["Pan de Caja", "Tortillas de Maíz", "Bolillo", "Galletas Surtidas"]
+  Granos: ["Frijol Negro", "Arroz Blanco", "Lenteja", "Garbanzo", "Maíz Pozolero"]
+  Higiene: ["Papel Higiénico", "Jabón de Tocador", "Shampoo", "Pasta Dental"]
+  Empaque: ["Caja de Cartón", "Bolsa Camiseta", "Cinta Adhesiva", "Film Plástico"]
+  Gourmet: ["Aceite de Oliva", "Vinagre Balsámico", "Pasta Italiana", "Mermelada Artesanal"]
+  Servicios: ["Servicio de Flete", "Instalación", "Maniobra de Carga"]
+
+presentations: ["500g", "1Kg", "5Kg", "600ml", "1L", "5L", "20L", "24 pzas", "Caja", "Granel"]

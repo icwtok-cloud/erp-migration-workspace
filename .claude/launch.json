@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "erp-lab",
+      "runtimeExecutable": "/Users/hv/erp_migration_lab/.venv/bin/python",
+      "runtimeArgs": ["app.py"],
+      "port": 5010
+    }
+  ]
+}
